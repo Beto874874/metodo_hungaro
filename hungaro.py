@@ -148,36 +148,45 @@ def ajustar(m, filas_cub, cols_cub):
 # ---------------------------------------------------------------------------
 # Función principal
 # ---------------------------------------------------------------------------
-def metodo_hungaro(costos, filas, columnas, maximizar=False, mostrar_pasos=False):
+def metodo_hungaro(costos, filas, columnas, maximizar=False, mostrar_pasos=False,
+                   registro=None):
+    """Resuelve la asignación. Si se pasa una lista en ``registro``, se le agrega
+    cada paso como un diccionario (titulo, matriz, filas, columnas, filas_cub,
+    cols_cub) para que la interfaz gráfica pueda mostrarlo."""
     original, filas, columnas = balancear(costos, filas, columnas)
     m, filas, columnas = balancear(preparar(costos, maximizar), filas[:len(costos)],
                                    columnas[:len(costos[0])])
     n = len(m)
 
-    if mostrar_pasos:
-        imprimir_matriz(m, filas, columnas, "Matriz de trabajo"
-                        + (" (convertida a minimización)" if maximizar else ""))
+    def paso(titulo, filas_cub=(), cols_cub=()):
+        if mostrar_pasos:
+            imprimir_matriz(m, filas, columnas, titulo, filas_cub, cols_cub)
+        if registro is not None:
+            registro.append({
+                "titulo": titulo,
+                "matriz": [fila[:] for fila in m],
+                "filas": list(filas),
+                "columnas": list(columnas),
+                "filas_cub": set(filas_cub),
+                "cols_cub": set(cols_cub),
+            })
+
+    paso("Matriz de trabajo" + (" (convertida a minimización)" if maximizar else ""))
     m = reducir_filas(m)
-    if mostrar_pasos:
-        imprimir_matriz(m, filas, columnas, "Paso 2: reducción por filas")
+    paso("Paso 2: reducción por filas")
     m = reducir_columnas(m)
-    if mostrar_pasos:
-        imprimir_matriz(m, filas, columnas, "Paso 3: reducción por columnas")
+    paso("Paso 3: reducción por columnas")
 
     iteracion = 1
     while True:
         filas_cub, cols_cub, asignacion = cubrir_ceros(m)
         lineas = len(filas_cub) + len(cols_cub)
-        if mostrar_pasos:
-            imprimir_matriz(m, filas, columnas,
-                            f"Paso 4 (vuelta {iteracion}): {lineas} líneas para n = {n}",
-                            filas_cub, cols_cub)
+        paso(f"Paso 4 (vuelta {iteracion}): {lineas} líneas para n = {n}",
+             filas_cub, cols_cub)
         if lineas == n:
             break
         m, menor = ajustar(m, filas_cub, cols_cub)
-        if mostrar_pasos:
-            imprimir_matriz(m, filas, columnas,
-                            f"Paso 5: ajuste con el menor no cubierto = {menor}")
+        paso(f"Paso 5: ajuste con el menor no cubierto = {menor}")
         iteracion += 1
 
     resultado = []
