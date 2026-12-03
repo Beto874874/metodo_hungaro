@@ -4,7 +4,7 @@ Uso:
     python gui.py
 
 Permite escribir la matriz en una tabla o abrir un CSV, elegir si se minimiza o
-se maximiza, ver la asignación óptima resaltada y recorrer el método paso a paso.
+se maximiza y ver la asignación óptima resaltada.
 No necesita librerías externas: Tkinter viene incluido con Python.
 """
 
@@ -14,8 +14,7 @@ import tkinter.font as tkfont
 from tkinter import filedialog, messagebox, ttk
 
 from entrada import leer_csv, parsear_celda, validar_matriz
-from hungaro import (INSTANCIAS, M_GRANDE, emparejamiento_maximo, fuerza_bruta,
-                     metodo_hungaro)
+from hungaro import M_GRANDE, emparejamiento_maximo, fuerza_bruta, metodo_hungaro
 
 MAX_TAMANO = 30          # máximo de agentes o tareas en la tabla
 MAX_FUERZA_BRUTA = 8     # la verificación prueba n! asignaciones: solo si n <= 8
@@ -25,47 +24,10 @@ COLOR_FONDO = "#f5f6fa"
 COLOR_ENCABEZADO = "#dfe4ea"
 COLOR_ASIGNADA = "#7bd389"
 COLOR_PROHIBIDA = "#c8ccd2"
-COLOR_CUBIERTA = "#cfe2ff"
-COLOR_CRUCE = "#8fb8f5"
-COLOR_CERO = "#c0392b"
-COLOR_FICTICIA = "#fff3cd"
 
 FUENTE = ("Segoe UI", 10)
 FUENTE_NEGRITA = ("Segoe UI", 10, "bold")
 FUENTE_TITULO = ("Segoe UI", 12, "bold")
-
-EXPLICACIONES = {
-    "Matriz de trabajo": (
-        "Esta es la matriz con la que trabaja el método. Las celdas prohibidas "
-        "aparecen como M (un costo enorme que nunca conviene elegir). Si se "
-        "maximiza, cada valor se cambió por (mayor valor - valor) para poder "
-        "minimizar. Si la matriz no era cuadrada se agregaron filas o columnas "
-        "ficticias con costo 0 (en amarillo)."
-    ),
-    "Paso 2": (
-        "A cada fila se le resta su valor más pequeño. Así cada fila queda con al "
-        "menos un cero. La mejor asignación sigue siendo la misma."
-    ),
-    "Paso 3": (
-        "A cada columna se le resta su valor más pequeño. Ahora también cada "
-        "columna tiene al menos un cero."
-    ),
-    "Paso 4": (
-        "Se tapan todos los ceros con la menor cantidad posible de líneas "
-        "(filas y columnas sombreadas en azul). Si hacen falta tantas líneas como "
-        "filas tiene la matriz, ya se puede asignar. Si no, se hace un ajuste."
-    ),
-    "Paso 5": (
-        "Se busca el valor más pequeño que no quedó tapado. Ese valor se resta a "
-        "todas las celdas sin tapar y se suma en las celdas donde se cruzan dos "
-        "líneas. Esto crea nuevos ceros y se vuelve a intentar."
-    ),
-    "Asignación final": (
-        "Se elige un cero en cada fila y en cada columna (en verde). Esas celdas "
-        "forman la asignación óptima."
-    ),
-}
-
 
 def formato(valor):
     """Muestra un número de forma corta; los valores enormes se muestran como M."""
@@ -128,9 +90,6 @@ class Aplicacion(tk.Tk):
         self.celdas = []           # Entry de los costos
         self.nombres_filas = []    # Entry de los nombres de agentes
         self.nombres_columnas = [] # Entry de los nombres de tareas
-        self.pasos = []
-        self.paso_actual = 0
-        self.n_real = (0, 0)       # tamaño de la matriz original del último cálculo
 
         self._crear_barra()
         self._crear_pestanas()
@@ -146,14 +105,6 @@ class Aplicacion(tk.Tk):
         ttk.Button(barra, text="Abrir CSV...", command=self.abrir_csv).pack(side="left")
         ttk.Button(barra, text="Guardar CSV...",
                    command=self.guardar_csv).pack(side="left", padx=(6, 0))
-
-        ejemplos = ttk.Menubutton(barra, text="Ejemplos")
-        menu = tk.Menu(ejemplos, tearoff=False)
-        for inst in INSTANCIAS:
-            menu.add_command(label=inst["nombre"],
-                             command=lambda i=inst: self.cargar_ejemplo(i))
-        ejemplos["menu"] = menu
-        ejemplos.pack(side="left", padx=(6, 0))
 
         ttk.Separator(barra, orient="vertical").pack(side="left", fill="y", padx=10)
 
@@ -235,48 +186,6 @@ class Aplicacion(tk.Tk):
             wraplength=max(200, e.width - 20)))
         self.pestanas.add(resultado, text="Resultado")
 
-        # Pestaña paso a paso
-        pasos = ttk.Frame(self.pestanas, padding=8)
-        controles = ttk.Frame(pasos)
-        controles.pack(fill="x")
-        ttk.Button(controles, text="<< Primero",
-                   command=lambda: self.ir_a_paso(0)).pack(side="left")
-        ttk.Button(controles, text="< Anterior",
-                   command=lambda: self.ir_a_paso(self.paso_actual - 1)
-                   ).pack(side="left", padx=(6, 0))
-        ttk.Button(controles, text="Siguiente >",
-                   command=lambda: self.ir_a_paso(self.paso_actual + 1)
-                   ).pack(side="left", padx=(6, 0))
-        ttk.Button(controles, text="Último >>",
-                   command=lambda: self.ir_a_paso(len(self.pasos) - 1)
-                   ).pack(side="left", padx=(6, 0))
-        self.etiqueta_contador = ttk.Label(controles, text="")
-        self.etiqueta_contador.pack(side="right")
-
-        self.etiqueta_paso = ttk.Label(pasos, text="Resuelva un problema para ver los pasos.",
-                                       font=FUENTE_TITULO)
-        self.etiqueta_paso.pack(anchor="w", pady=(10, 2))
-        self.etiqueta_explicacion = ttk.Label(pasos, text="", wraplength=900,
-                                              justify="left")
-        self.etiqueta_explicacion.pack(anchor="w", pady=(0, 8))
-        self.etiqueta_explicacion.bind(
-            "<Configure>",
-            lambda e: self.etiqueta_explicacion.configure(wraplength=max(300, e.width)))
-        self.marco_pasos = MarcoDesplazable(pasos)
-        self.marco_pasos.pack(fill="both", expand=True)
-        leyenda = ttk.Frame(pasos)
-        leyenda.pack(fill="x", pady=(6, 0))
-        for color, texto in ((COLOR_CUBIERTA, "Línea que tapa ceros"),
-                             (COLOR_CRUCE, "Cruce de dos líneas"),
-                             (COLOR_ASIGNADA, "Asignado"),
-                             (COLOR_FICTICIA, "Fila o columna ficticia")):
-            tk.Label(leyenda, background=color, width=2, relief="solid",
-                     borderwidth=1).pack(side="left")
-            ttk.Label(leyenda, text=texto).pack(side="left", padx=(4, 14))
-        ttk.Label(leyenda, text="0 en rojo = cero",
-                  foreground=COLOR_CERO).pack(side="left")
-        self.pestanas.add(pasos, text="Paso a paso")
-
     # ------------------------------------------------------------------
     # Tabla de datos
     # ------------------------------------------------------------------
@@ -355,10 +264,6 @@ class Aplicacion(tk.Tk):
         self.limpiar_resultados()
         self.pestanas.select(0)
 
-    def cargar_ejemplo(self, inst):
-        self.objetivo.set("max" if inst["maximizar"] else "min")
-        self.cargar_datos(inst["costos"], inst["filas"], inst["columnas"])
-
     def abrir_csv(self):
         ruta = filedialog.askopenfilename(
             title="Abrir matriz", filetypes=[("Archivos CSV", "*.csv"),
@@ -431,30 +336,17 @@ class Aplicacion(tk.Tk):
             messagebox.showerror("No se pudo resolver", str(exc))
             return
 
-        # Asignación final como un paso más (mismo emparejamiento que usa el método)
-        ultimo = registro[-1]
-        col_de_fila, _ = emparejamiento_maximo(ultimo["matriz"])
-        registro.append(dict(ultimo, titulo="Asignación final", filas_cub=set(),
-                             cols_cub=set(), asignacion=col_de_fila))
-
-        self.n_real = (len(costos), len(costos[0]))
+        # Celda elegida en cada fila (mismo emparejamiento que usa el método)
+        col_de_fila, _ = emparejamiento_maximo(registro[-1]["matriz"])
         self.mostrar_resultado(costos, filas, columnas, resultado, total,
                                col_de_fila, maximizar)
-        self.pasos = registro
-        self.ir_a_paso(0)
         self.pestanas.select(1)
 
     def limpiar_resultados(self):
         self.marco_resultado.limpiar()
-        self.marco_pasos.limpiar()
         self.tabla_asignacion.delete(*self.tabla_asignacion.get_children())
         self.etiqueta_total.configure(text="")
         self.etiqueta_verificacion.configure(text="")
-        self.pasos = []
-        self.paso_actual = 0
-        self.etiqueta_paso.configure(text="Resuelva un problema para ver los pasos.")
-        self.etiqueta_explicacion.configure(text="")
-        self.etiqueta_contador.configure(text="")
 
     def mostrar_resultado(self, costos, filas, columnas, resultado, total,
                           col_de_fila, maximizar):
@@ -502,55 +394,9 @@ class Aplicacion(tk.Tk):
                      f"{MAX_FUERZA_BRUTA}x{MAX_FUERZA_BRUTA}).")
         self.etiqueta_verificacion.configure(text=texto)
 
-    def ir_a_paso(self, indice):
-        if not self.pasos:
-            return
-        indice = max(0, min(indice, len(self.pasos) - 1))
-        self.paso_actual = indice
-        paso = self.pasos[indice]
-        self.etiqueta_paso.configure(text=paso["titulo"])
-        clave = next((k for k in EXPLICACIONES if paso["titulo"].startswith(k)), None)
-        self.etiqueta_explicacion.configure(text=EXPLICACIONES.get(clave, ""))
-        self.etiqueta_contador.configure(text=f"Paso {indice + 1} de {len(self.pasos)}")
-        self.dibujar_paso(paso)
-
-    def dibujar_paso(self, paso):
-        self.marco_pasos.limpiar()
-        interior = self.marco_pasos.interior
-        n_f, n_c = self.n_real
-        filas_cub, cols_cub = paso["filas_cub"], paso["cols_cub"]
-        asignacion = paso.get("asignacion")
-
-        self._celda(interior, 0, 0, "", COLOR_ENCABEZADO, FUENTE_NEGRITA)
-        for j, nombre in enumerate(paso["columnas"]):
-            fondo = COLOR_CUBIERTA if j in cols_cub else (
-                COLOR_FICTICIA if j >= n_c else COLOR_ENCABEZADO)
-            self._celda(interior, 0, j + 1, nombre, fondo, FUENTE_NEGRITA)
-        for i, fila in enumerate(paso["matriz"]):
-            fondo = COLOR_CUBIERTA if i in filas_cub else (
-                COLOR_FICTICIA if i >= n_f else COLOR_ENCABEZADO)
-            self._celda(interior, i + 1, 0, paso["filas"][i], fondo, FUENTE_NEGRITA,
-                        anchor="w")
-            for j, valor in enumerate(fila):
-                en_fila, en_col = i in filas_cub, j in cols_cub
-                if asignacion is not None and asignacion[i] == j:
-                    fondo = COLOR_ASIGNADA
-                elif en_fila and en_col:
-                    fondo = COLOR_CRUCE
-                elif en_fila or en_col:
-                    fondo = COLOR_CUBIERTA
-                elif i >= n_f or j >= n_c:
-                    fondo = COLOR_FICTICIA
-                else:
-                    fondo = "white"
-                es_cero = valor == 0
-                self._celda(interior, i + 1, j + 1, formato(valor), fondo,
-                            FUENTE_NEGRITA if es_cero else FUENTE,
-                            color=COLOR_CERO if es_cero else "black")
-
     @staticmethod
-    def _celda(padre, fila, columna, texto, fondo, fuente, color="black", anchor="center"):
-        tk.Label(padre, text=texto, background=fondo, foreground=color, font=fuente,
+    def _celda(padre, fila, columna, texto, fondo, fuente, anchor="center"):
+        tk.Label(padre, text=texto, background=fondo, font=fuente,
                  width=10 if columna else 14, anchor=anchor, padx=6, pady=5,
                  relief="solid", borderwidth=1).grid(
             row=fila, column=columna, sticky="nsew", padx=1, pady=1)

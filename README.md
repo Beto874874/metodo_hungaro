@@ -38,7 +38,7 @@ No hay que instalar nada: la ventana usa Tkinter, que ya viene con Python.
 
 ## La ventana
 
-La ventana tiene tres pestañas:
+La ventana tiene dos pestañas:
 
 1. **Datos.** Aquí se escribe el problema en una tabla, como en una hoja de
    cálculo. Arriba se elige cuántos agentes y cuántas tareas hay y se pulsa
@@ -47,7 +47,6 @@ La ventana tiene tres pestañas:
    se deja la celda vacía.
    - "Abrir CSV..." carga una tabla guardada en un archivo CSV.
    - "Guardar CSV..." guarda la tabla escrita para usarla después.
-   - "Ejemplos" carga los tres problemas de ejemplo del proyecto.
    - Se elige si se quiere **minimizar** (por ejemplo, costos o tiempos) o
      **maximizar** (por ejemplo, ganancias).
    - "Limpiar" borra los valores de la tabla.
@@ -56,10 +55,6 @@ La ventana tiene tres pestañas:
    cada tarea, el total y una comprobación: en problemas pequeños el programa
    prueba todas las combinaciones posibles para confirmar que la respuesta es la
    mejor.
-3. **Paso a paso.** Con los botones "Anterior" y "Siguiente" se recorre el
-   método completo. Cada paso trae una explicación corta. Las filas y columnas
-   pintadas de azul son las líneas que tapan los ceros, los ceros aparecen en
-   rojo y, al final, la asignación elegida aparece en verde.
 
 Si algo está mal escrito (por ejemplo, una letra donde va un número) el programa
 avisa con un mensaje y no se cierra.
