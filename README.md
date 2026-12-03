@@ -23,16 +23,20 @@ como minimización. Las asignaciones prohibidas se representan con un costo muy
 grande (`10**9`) y las matrices rectangulares se completan con agentes/tareas
 ficticias de costo 0 (que aparecen como "sin asignar").
 
-## Interfaz gráfica
+## Comandos
 
-Además de usarse desde la consola, el programa tiene una ventana para trabajar
-con el mouse. Se abre con:
+| Comando | Qué hace |
+|---|---|
+| `python gui.py` | Abre la ventana del programa |
+| `python hungaro.py` | También abre la ventana (es lo mismo que el anterior) |
+| `python hungaro.py --csv ARCHIVO` | Resuelve en la consola la tabla de un archivo CSV, buscando el menor costo |
+| `python hungaro.py --csv ARCHIVO --objetivo max` | Igual que el anterior, pero busca el mayor beneficio |
+| `python hungaro.py --help` | Muestra la ayuda de los comandos |
+| `python test_hungaro.py` | Ejecuta las pruebas automáticas |
 
-```bash
-python gui.py
-```
+No hay que instalar nada: la ventana usa Tkinter, que ya viene con Python.
 
-No hay que instalar nada: usa Tkinter, que ya viene con Python.
+## La ventana
 
 La ventana tiene tres pestañas:
 
@@ -45,8 +49,8 @@ La ventana tiene tres pestañas:
    - "Guardar CSV..." guarda la tabla escrita para usarla después.
    - "Ejemplos" carga los tres problemas de ejemplo del proyecto.
    - Se elige si se quiere **minimizar** (por ejemplo, costos o tiempos) o
-     **maximizar** (por ejemplo, ganancias) y, si se desea, una unidad como `h`,
-     `km` o `M$`.
+     **maximizar** (por ejemplo, ganancias).
+   - "Limpiar" borra los valores de la tabla.
 2. **Resultado.** Después de pulsar "Resolver" aparece la tabla original con las
    casillas elegidas en verde y las prohibidas en gris. Debajo se ve quién hace
    cada tarea, el total y una comprobación: en problemas pequeños el programa
@@ -60,40 +64,19 @@ La ventana tiene tres pestañas:
 Si algo está mal escrito (por ejemplo, una letra donde va un número) el programa
 avisa con un mensaje y no se cierra.
 
-## Cómo ejecutarlo en la consola
+## Uso en la consola
 
-```bash
-python hungaro.py                                     # 3 instancias de ejemplo
-python hungaro.py --pasos                             # muestra cada paso del método
-python hungaro.py --csv ejemplo.csv                   # minimiza (por defecto)
-python hungaro.py --csv ejemplo.csv --objetivo max --unidad 'M$'
-python hungaro.py --csv ejemplo_prohibidas.csv --unidad km --pasos
-python hungaro.py --menu                              # menú interactivo
-python test_hungaro.py                                # pruebas automáticas
-```
-
-Opciones de la línea de comandos:
-
-| Opción | Significado |
-|--------|-------------|
-| `--csv ARCHIVO` | lee la matriz desde un CSV |
-| `--menu` | menú para elegir CSV o entrada por teclado |
-| `--objetivo min\|max` | minimizar (por defecto) o maximizar |
-| `--unidad TEXTO` | unidad que se muestra con los resultados (`h`, `km`, `'M$'`, ...) |
-| `--pasos` | imprime las matrices intermedias del algoritmo |
-
-En el menú (`--menu`) se elige la fuente de datos, se pregunta si se quiere
-minimizar o maximizar, se introducen (opcionalmente) los nombres de agentes y
-tareas y se decide si se muestran los pasos. Todo se vuelve a preguntar cuando la
-entrada no es válida: el programa no se detiene con un error de Python.
+La consola sirve para resolver rápido un archivo CSV sin abrir la ventana, o
+para tablas muy grandes (la ventana admite hasta 30 agentes y 30 tareas).
+Muestra quién hace cada tarea, el total y, si la tabla es cuadrada, la
+comprobación probando todas las combinaciones.
 
 ## Formato del CSV
 
 - La primera fila es el encabezado: **una celda vacía** y luego los nombres de las
   tareas.
 - Cada fila siguiente lleva el nombre del agente y sus costos, uno por tarea.
-- Una celda **vacía** o con **`X`** (también `x`) marca una asignación prohibida;
-  internamente se convierte en `None`.
+- Una celda **vacía** o con **`X`** (también `x`) marca una asignación prohibida.
 - Se pueden usar comas o punto y coma como separador; con punto y coma también se
   aceptan decimales con coma (`1,5`).
 - Las filas en blanco se ignoran. Si se dejan nombres vacíos se usan `A1`, `A2`,
@@ -110,15 +93,15 @@ Repartidor C,6,5,3,4
 ```
 
 ```bash
-python hungaro.py --csv ejemplo_prohibidas.csv --unidad km
+python hungaro.py --csv ejemplo_prohibidas.csv
 ```
 
 ### Validación de la entrada
 
-Se muestran mensajes claros y se termina con código de salida 1 (sin traza de
-Python) en estos casos: archivo inexistente o vacío, encabezado sin tareas, filas
-con distinto número de columnas, valores no numéricos, todas las celdas
-prohibidas o ninguna asignación posible que respete las prohibiciones.
+El programa avisa con un mensaje claro, sin cerrarse de golpe, cuando: el archivo
+no existe o está vacío, falta la fila con los nombres de las tareas, las filas no
+tienen la misma cantidad de columnas, hay algo que no es un número, todas las
+celdas están prohibidas o no hay forma de asignar sin usar una casilla prohibida.
 
 ## Resultados de las instancias de ejemplo
 

@@ -1,43 +1,20 @@
 """
-Programa de asignación óptima con el método húngaro
-Núcleo del algoritmo, modo paso a paso, instancias de prueba y entrada de datos.
+Programa de asignación óptima con el método húngaro.
+Contiene el algoritmo, los problemas de ejemplo y la entrada por consola.
 
 Uso:
-    python hungaro.py                       -> instancias de ejemplo
-    python hungaro.py --pasos               -> ejemplo mostrando cada paso
-    python hungaro.py --csv datos.csv       -> resuelve una matriz desde CSV
-    python hungaro.py --menu                -> menú (CSV o entrada por consola)
+    python hungaro.py                          -> abre la ventana gráfica
+    python hungaro.py --csv datos.csv          -> resuelve un CSV (minimiza)
+    python hungaro.py --csv datos.csv --objetivo max
 """
 
 import argparse
 import sys
 from itertools import permutations
 
-from entrada import leer_consola, leer_csv, pedir_objetivo
+from entrada import leer_csv
 
 M_GRANDE = 10**9  # costo para asignaciones prohibidas
-
-
-# ---------------------------------------------------------------------------
-# Utilidades de impresión
-# ---------------------------------------------------------------------------
-def imprimir_matriz(matriz, filas, columnas, titulo="", filas_cub=(), cols_cub=()):
-    """Imprime la matriz; marca con * los ceros y con | las líneas que cubren."""
-    if titulo:
-        print(f"\n  {titulo}")
-    ancho = max(6, max(len(str(v)) for fila in matriz for v in fila) + 3)
-    encabezado = " " * 10 + "".join(
-        (c + ("|" if j in cols_cub else "")).rjust(ancho) for j, c in enumerate(columnas))
-    print(encabezado)
-    for i, fila in enumerate(matriz):
-        marca = "—" if i in filas_cub else " "
-        celdas = ""
-        for v in fila:
-            texto = "M" if v >= M_GRANDE else str(v)
-            if v == 0:
-                texto += "*"
-            celdas += texto.rjust(ancho)
-        print(f"  {marca}{filas[i][:7]:<7}{celdas}")
 
 
 # ---------------------------------------------------------------------------
@@ -148,8 +125,7 @@ def ajustar(m, filas_cub, cols_cub):
 # ---------------------------------------------------------------------------
 # Función principal
 # ---------------------------------------------------------------------------
-def metodo_hungaro(costos, filas, columnas, maximizar=False, mostrar_pasos=False,
-                   registro=None):
+def metodo_hungaro(costos, filas, columnas, maximizar=False, registro=None):
     """Resuelve la asignación. Si se pasa una lista en ``registro``, se le agrega
     cada paso como un diccionario (titulo, matriz, filas, columnas, filas_cub,
     cols_cub) para que la interfaz gráfica pueda mostrarlo."""
@@ -159,8 +135,6 @@ def metodo_hungaro(costos, filas, columnas, maximizar=False, mostrar_pasos=False
     n = len(m)
 
     def paso(titulo, filas_cub=(), cols_cub=()):
-        if mostrar_pasos:
-            imprimir_matriz(m, filas, columnas, titulo, filas_cub, cols_cub)
         if registro is not None:
             registro.append({
                 "titulo": titulo,
@@ -216,15 +190,14 @@ def fuerza_bruta(costos, maximizar=False):
     return mejor
 
 
-def mostrar_resultado(resultado, total, unidad=""):
-    sufijo = f" {unidad}" if unidad else ""
+def mostrar_resultado(resultado, total):
     print()
     for agente, tarea, costo in resultado:
         if costo is None:
             print(f"  {agente:<13} -> {tarea:<10} (sin asignar)")
         else:
-            print(f"  {agente:<13} -> {tarea:<10} {costo}{sufijo}")
-    print(f"  {'TOTAL':<27} {total}{sufijo}")
+            print(f"  {agente:<13} -> {tarea:<10} {costo}")
+    print(f"  {'TOTAL':<27} {total}")
 
 
 # ---------------------------------------------------------------------------
@@ -239,7 +212,7 @@ INSTANCIAS = [
                    [10, 18, 7, 17],
                    [13, 16, 9, 14],
                    [12, 19, 8, 18]],
-        "maximizar": False, "unidad": "h",
+        "maximizar": False,
     },
     {
         "nombre": "2. Vendedores y zonas (maximizar ventas, millones)",
@@ -248,7 +221,7 @@ INSTANCIAS = [
         "costos": [[12, 9, 7],
                    [8, 11, 10],
                    [10, 7, 12]],
-        "maximizar": True, "unidad": "M$",
+        "maximizar": True,
     },
     {
         "nombre": "3. Repartidores y pedidos (matriz 3x4 + una ruta prohibida, km)",
@@ -257,29 +230,27 @@ INSTANCIAS = [
         "costos": [[4, None, 6, 5],
                    [3, 7, 4, 8],
                    [6, 5, 3, 4]],
-        "maximizar": False, "unidad": "km",
+        "maximizar": False,
     },
 ]
 
 
 # ---------------------------------------------------------------------------
-# Interfaz de línea de comandos
+# Uso desde la consola
 # ---------------------------------------------------------------------------
-def resolver_instancia(costos, filas, columnas, maximizar=False, unidad="",
-                       pasos=False, titulo=""):
-    """Resuelve una instancia reutilizando el algoritmo y muestra el resultado."""
+def resolver_instancia(costos, filas, columnas, maximizar=False, titulo=""):
+    """Resuelve una instancia y muestra el resultado en la consola."""
     if titulo:
         print("=" * 70)
         print(titulo)
         print("=" * 70)
     try:
-        resultado, total = metodo_hungaro(costos, filas, columnas, maximizar,
-                                          mostrar_pasos=pasos)
+        resultado, total = metodo_hungaro(costos, filas, columnas, maximizar)
     except ValueError as exc:
         raise ValueError(f"No se pudo resolver la instancia: {exc}") from exc
     if any(costo is None for _, _, costo in resultado[:len(costos)]):
         raise ValueError("No existe una asignación que respete las celdas prohibidas")
-    mostrar_resultado(resultado, total, unidad)
+    mostrar_resultado(resultado, total)
     if len(costos) == len(costos[0]):
         fb = fuerza_bruta(costos, maximizar)
         print(f"  Verificación por fuerza bruta: {fb} -> "
@@ -288,79 +259,33 @@ def resolver_instancia(costos, filas, columnas, maximizar=False, unidad="",
     return resultado, total
 
 
-def modo_interactivo():
-    """Menú simple: elegir fuente de datos, objetivo y si se muestran los pasos."""
-    while True:
-        print("\n" + "=" * 70)
-        print("MENÚ — asignación óptima")
-        print("1) Leer la matriz desde un archivo CSV")
-        print("2) Introducir la matriz por consola")
-        print("0) Salir")
-        opcion = input("Opción: ").strip()
-        if opcion == "0":
-            return
-
-        try:
-            if opcion == "1":
-                ruta = input("Ruta del archivo CSV: ").strip().strip('"').strip("'")
-                costos, filas, columnas = leer_csv(ruta)
-                maximizar = pedir_objetivo()
-                titulo = f"CSV: {ruta}"
-            elif opcion == "2":
-                costos, filas, columnas, maximizar = leer_consola()
-                titulo = "Matriz introducida por consola"
-            else:
-                print("Opción no válida: escriba 1, 2 o 0.")
-                continue
-            unidad = input("Unidad del resultado (Enter para ninguna): ").strip()
-            pasos = input("¿Mostrar los pasos del método? (s/n) [n]: ").strip().lower()
-            resolver_instancia(costos, filas, columnas, maximizar, unidad,
-                               pasos in ("s", "si", "sí"), titulo)
-        except ValueError as exc:
-            print(f"Error: {exc}")
-        input("\nPulse Enter para volver al menú...")
-
-
 def construir_parser():
     parser = argparse.ArgumentParser(
-        description="Resuelve problemas de asignación con el método húngaro."
+        description="Resuelve problemas de asignación con el método húngaro. "
+                    "Sin opciones abre la ventana gráfica."
     )
-    fuente = parser.add_mutually_exclusive_group()
-    fuente.add_argument("--csv", metavar="ARCHIVO",
-                        help="leer la matriz de costos desde un archivo CSV")
-    fuente.add_argument("--menu", action="store_true",
-                        help="mostrar el menú interactivo (CSV o consola)")
-    parser.add_argument("--objetivo", choices=("min", "max"), default="min",
-                        help="minimizar (por defecto) o maximizar")
-    parser.add_argument("--unidad", default="",
-                        help="unidad del resultado, por ejemplo h, km o M$")
-    parser.add_argument("--pasos", action="store_true",
-                        help="mostrar las matrices de cada paso del método")
+    parser.add_argument("--csv", metavar="ARCHIVO",
+                        help="resolver en la consola la matriz de un archivo CSV")
+    parser.add_argument("--objetivo", choices=("min", "max"),
+                        help="minimizar (por defecto) o maximizar; se usa con --csv")
     return parser
 
 
 def main(argv=None):
-    args = construir_parser().parse_args(argv)
+    parser = construir_parser()
+    args = parser.parse_args(argv)
+    if not args.csv:
+        if args.objetivo:
+            parser.error("--objetivo solo se usa junto con --csv")
+        import gui  # se importa aquí para no cargar Tkinter al usar la consola
+        gui.main()
+        return 0
     try:
-        if args.menu:
-            modo_interactivo()
-        elif args.csv:
-            costos, filas, columnas = leer_csv(args.csv)
-            resolver_instancia(costos, filas, columnas, args.objetivo == "max",
-                               args.unidad, args.pasos, f"CSV: {args.csv}")
-        else:
-            for inst in INSTANCIAS:
-                resolver_instancia(inst["costos"], inst["filas"], inst["columnas"],
-                                   inst["maximizar"], inst["unidad"], args.pasos,
-                                   inst["nombre"])
+        costos, filas, columnas = leer_csv(args.csv)
+        resolver_instancia(costos, filas, columnas, args.objetivo == "max",
+                           f"CSV: {args.csv}")
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)
-        return 1
-    except EOFError:
-        print("Error: entrada terminada antes de completar los datos.", file=sys.stderr)
-        return 1
-    except KeyboardInterrupt:
-        print("\nOperación cancelada por el usuario.", file=sys.stderr)
         return 1
     return 0
 

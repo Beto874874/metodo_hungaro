@@ -1,6 +1,6 @@
 """Lectura y validación de la matriz de costos.
 
-Fuentes soportadas: archivo CSV o entrada por consola.
+Se usa al abrir un archivo CSV y al leer la tabla de la ventana gráfica.
 Una celda vacía o con ``X`` significa "asignación prohibida" y se convierte
 en ``None`` antes de llamar al método húngaro.
 """
@@ -95,76 +95,3 @@ def leer_csv(ruta):
         costos.append(fila_costos)
 
     return validar_matriz(costos, nombres, columnas)
-
-
-def pedir_entero(mensaje):
-    """Pide un entero positivo; vuelve a preguntar si la entrada no es válida."""
-    while True:
-        texto = input(mensaje).strip()
-        try:
-            valor = int(texto)
-            if valor < 1:
-                raise ValueError
-            return valor
-        except ValueError:
-            print("  Error: escriba un número entero mayor que 0.")
-
-
-def pedir_objetivo():
-    """Pregunta si se quiere minimizar o maximizar; devuelve un booleano."""
-    while True:
-        texto = input("¿Minimizar o maximizar? (min/max) [min]: ").strip().lower()
-        if texto in ("", "min", "minimizar", "minimum", "minimize"):
-            return False
-        if texto in ("max", "maximizar", "maximum", "maximize"):
-            return True
-        print("  Error: escriba 'min' o 'max'.")
-
-
-def pedir_nombres(cantidad, tipo, prefijo):
-    """Pide nombres separados por comas o usa nombres automáticos."""
-    texto = input(
-        f"Nombres de {tipo} separados por comas "
-        f"(Enter para usar {prefijo}1, {prefijo}2, ...): "
-    ).strip()
-    automaticos = [f"{prefijo}{i + 1}" for i in range(cantidad)]
-    if not texto:
-        return automaticos
-    nombres = [pedazo.strip() for pedazo in texto.split(",")]
-    if len(nombres) != cantidad or any(nombre == "" for nombre in nombres):
-        print(f"  Aviso: se esperaban {cantidad} nombres; se usarán los predeterminados.")
-        return automaticos
-    return nombres
-
-
-def leer_consola():
-    """Pide la matriz por teclado. Devuelve (costos, filas, columnas, maximizar)."""
-    print("\nEntrada manual de datos")
-    n_filas = pedir_entero("Número de agentes (filas): ")
-    n_columnas = pedir_entero("Número de tareas (columnas): ")
-    maximizar = pedir_objetivo()
-    filas = pedir_nombres(n_filas, "agentes", "A")
-    columnas = pedir_nombres(n_columnas, "tareas", "T")
-
-    print("Escriba los costos de cada fila separados por comas.")
-    print("Use X o deje una celda vacía para marcar una asignación prohibida.")
-    costos = []
-    for nombre in filas:
-        while True:
-            texto = input(f"  {nombre}: ").strip()
-            partes = texto.split(",")
-            if len(partes) != n_columnas:
-                print(
-                    f"  Error: se esperaban {n_columnas} valores, se recibieron {len(partes)}."
-                )
-                continue
-            try:
-                fila = [parsear_celda(parte) for parte in partes]
-            except ValueError as exc:
-                print(f"  Error: {exc}")
-                continue
-            costos.append(fila)
-            break
-
-    validar_matriz(costos, filas, columnas)
-    return costos, filas, columnas, maximizar

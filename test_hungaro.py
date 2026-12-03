@@ -110,7 +110,7 @@ def test_cli_csv():
     try:
         salida = StringIO()
         with redirect_stdout(salida):
-            codigo = main(["--csv", ruta, "--objetivo", "min", "--unidad", "h"])
+            codigo = main(["--csv", ruta, "--objetivo", "min"])
         assert codigo == 0
         assert "TOTAL" in salida.getvalue()
         assert "OK" in salida.getvalue()

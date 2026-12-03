@@ -124,7 +124,6 @@ class Aplicacion(tk.Tk):
         self.n_agentes = tk.IntVar(value=3)
         self.n_tareas = tk.IntVar(value=3)
         self.objetivo = tk.StringVar(value="min")
-        self.unidad = tk.StringVar(value="")
 
         self.celdas = []           # Entry de los costos
         self.nombres_filas = []    # Entry de los nombres de agentes
@@ -174,8 +173,6 @@ class Aplicacion(tk.Tk):
                         variable=self.objetivo).pack(side="left")
         ttk.Radiobutton(barra, text="Maximizar", value="max",
                         variable=self.objetivo).pack(side="left", padx=(6, 0))
-        ttk.Label(barra, text="Unidad").pack(side="left", padx=(12, 4))
-        ttk.Entry(barra, width=6, textvariable=self.unidad).pack(side="left")
 
         ttk.Button(barra, text="Resolver", style="Accion.TButton",
                    command=self.resolver).pack(side="right")
@@ -360,7 +357,6 @@ class Aplicacion(tk.Tk):
 
     def cargar_ejemplo(self, inst):
         self.objetivo.set("max" if inst["maximizar"] else "min")
-        self.unidad.set(inst["unidad"])
         self.cargar_datos(inst["costos"], inst["filas"], inst["columnas"])
 
     def abrir_csv(self):
@@ -462,9 +458,6 @@ class Aplicacion(tk.Tk):
 
     def mostrar_resultado(self, costos, filas, columnas, resultado, total,
                           col_de_fila, maximizar):
-        unidad = self.unidad.get().strip()
-        sufijo = f" {unidad}" if unidad else ""
-
         # Matriz original con lo asignado en verde
         self.marco_resultado.limpiar()
         interior = self.marco_resultado.interior
@@ -488,11 +481,11 @@ class Aplicacion(tk.Tk):
         self.tabla_asignacion.delete(*self.tabla_asignacion.get_children())
         self.tabla_asignacion.configure(height=max(3, min(len(resultado), 8)))
         for agente, tarea, costo in resultado:
-            valor = "sin asignar" if costo is None else f"{formato(costo)}{sufijo}"
+            valor = "sin asignar" if costo is None else formato(costo)
             self.tabla_asignacion.insert("", "end", values=(agente, tarea, valor))
 
         palabra = "Beneficio total" if maximizar else "Costo total"
-        self.etiqueta_total.configure(text=f"{palabra}: {formato(total)}{sufijo}")
+        self.etiqueta_total.configure(text=f"{palabra}: {formato(total)}")
 
         n_f, n_c = len(costos), len(costos[0])
         if n_f == n_c and n_f <= MAX_FUERZA_BRUTA:
